@@ -55,6 +55,20 @@ check(not o.thin, "19x ratio not thin")
 local text = NF.ListText()
 check(text:find("BUY at Alliance AH") and text:find("LIST at neutral AH"), "list text: " .. text)
 
+-- Invalid data must not produce a recommendation, and listing profits are conditional.
+check(text:find("if all sell", 1, true) and text:find("not completed sales", 1, true), "conditional estimated profit")
+local savedHome = db.houses["TestRealm-Alliance"].items[785]
+for _, bad in ipairs({
+  { p = 100, q = 40, n = 50, t = W.now + 60 },
+  { p = 100, q = 40, n = 50 },
+  { p = "100", q = 40, n = 50, t = W.now },
+  { p = 100, q = "40", n = 50, t = W.now },
+}) do
+  db.houses["TestRealm-Alliance"].items[785] = bad
+  check(#NF.ItemRoutes(785, W.now, {}) == 0, "invalid comparison ignored")
+end
+db.houses["TestRealm-Alliance"].items[785] = savedHome
+
 -- Reverse direction, outlier flag
 W.commodity[2589] = { { unitPrice = 10, quantity = 100 } }
 W.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
