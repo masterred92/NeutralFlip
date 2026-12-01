@@ -1,6 +1,6 @@
 <p align="center"><img src="media/logo.png" alt="NeutralFlip logo" width="200"></p>
 
-# NeutralFlip (WoW: Forever) v0.3.3
+# NeutralFlip (WoW: Forever) v0.3.4
 
 [![MasterRed](https://img.shields.io/badge/MasterRed-Play%20smarter%20%7C%20Know%20more-DB353A?labelColor=141416)](https://github.com/masterred92) ![Independent developer](https://img.shields.io/badge/Independent-Developer-E7E7EA?labelColor=141416)
 
@@ -37,8 +37,10 @@ NeutralFlip keeps **separate prices for your faction AH and the neutral AH**. It
 
 **Works with:** PriceLog (uses its saved prices; one scan feeds both), MatTooltip (one tooltip block, no repeated AH price), GoldPerSpot (shows the flip value of farmed items). Works fully on its own.
 
+Estimated profit is conditional on all units selling; listed quantity is not measured demand.
+
 ## Download
-- **CurseForge:** https://www.curseforge.com/wow/addons/neutralflip. Author: [MasterRed92](https://www.curseforge.com/members/masterred92/projects).
+- **CurseForge:** https://www.curseforge.com/wow/addons/neutralflip. Author: [MasterRed92](https://www.curseforge.com/members/masterred/projects).
 - **Wago Addons:** https://addons.wago.io/addons/neutralflip.
 - **GitHub:** [Releases](https://github.com/masterred92/NeutralFlip/releases) · [Issues](https://github.com/masterred92/NeutralFlip/issues)
 - **Companion addons** (optional, they share AH scans): [PriceLog](https://github.com/masterred92/PriceLog) · [MatTooltip](https://github.com/masterred92/MatTooltip) · [GoldPerSpot](https://github.com/masterred92/GoldPerSpot) · [Dwarf Explorer's Bible](https://www.curseforge.com/wow/addons/dwarf-explorers-bible)
