@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+- Adds conditional cash recovery: minimum units that must sell at the observed listing price to recover acquisition outlay and one failed posting's estimated deposit on unsold units. Unsold stock is assigned no cash proceeds, not zero asset value.
+- Unknown deposits remain unknown; listing quantity is not demand.
+
 ## 0.3.4
 - Rejects malformed, undated, future-dated and stale comparison records.
 - Estimated profit is conditional on selling the listed quantity; unknown deposits and buy quantities are labelled.

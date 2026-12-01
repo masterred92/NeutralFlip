@@ -231,6 +231,25 @@ local function route(itemID, buy, sell, cut, from, to, now, bags)
   }
 end
 
+-- Cash recovery scenario: unsold stock is assigned zero cash proceeds, not zero asset value.
+-- Deposit is refundable on units sold; one failed posting per unsold unit.
+function NF.CashScenario(o, sold)
+  if not o or not o.deposit or not o.qty or o.qty <= 0 or type(sold) ~= "number" or sold < 0 or sold > o.qty or sold ~= math.floor(sold) then return nil end
+  local capital = o.buy * o.qty
+  local lost = math.ceil(o.deposit * (o.qty - sold) / o.qty)
+  return sold * o.net - capital - lost
+end
+
+function NF.RecoveryUnits(o)
+  if not o or not o.qty or o.qty <= 0 or not o.deposit then return nil end
+  local lo, hi = 0, o.qty
+  while lo < hi do
+    local mid = math.floor((lo + hi) / 2)
+    if NF.CashScenario(o, mid) >= 0 then hi = mid else lo = mid + 1 end
+  end
+  if NF.CashScenario(o, lo) >= 0 then return lo end
+end
+
 -- Both routes for one item (0, 1 or 2 entries).
 function NF.ItemRoutes(itemID, now, bags)
   local fac = playerFaction()
@@ -272,6 +291,8 @@ function NF.FormatLine(i, o)
   local notes = { ("%s %s %s, %s %s %s"):format(NF.KindLabel(o.from), L["price"], ago(o.buyAge), NF.KindLabel(o.to), L["price"], ago(o.sellAge)) .. " " .. L["old"] }
   if not o.qtyKnown then notes[#notes + 1] = "quantity at lowest buy price unknown" end
   if o.deposit then notes[#notes + 1] = "deposit at risk " .. C.Money(o.deposit) else notes[#notes + 1] = "deposit unknown" end
+  local recovery = NF.RecoveryUnits(o)
+  if recovery then notes[#notes + 1] = ("cash recovery: sell %d/%d (one posting)"):format(recovery, o.qty) end
   if o.carried > 0 then notes[#notes + 1] = "you carry " .. o.carried end
   if o.thin then notes[#notes + 1] = "THIN MARKET: check by hand" end
   return s .. " [" .. table.concat(notes, ", ") .. "]"
