@@ -52,6 +52,11 @@ check(o and o.deposit == math.floor(db.rates.neutral * 5 * 30), "deposit at risk
 -- Peacebloom: neutral 150 (qty unknown) vs home 200: list home at 199*0.95=189, profit 39 < minProfit 50 -> none
 for _, x in ipairs(list) do check(x.itemID ~= 2447, "small Peacebloom gap filtered") end
 check(not o.thin, "19x ratio not thin")
+check(NF.CashScenario(o, 0) == -o.buy * o.qty - o.deposit, "zero sales cash exposure")
+check(NF.CashScenario(o, o.qty) == o.total, "all sales recover deposit")
+local recover = NF.RecoveryUnits(o)
+check(recover and NF.CashScenario(o, recover) >= 0 and NF.CashScenario(o, recover - 1) < 0, "minimum cash recovery units")
+check(NF.RecoveryUnits({qty = 3}) == nil, "unknown deposit stays unknown")
 local text = NF.ListText()
 check(text:find("BUY at Alliance AH") and text:find("LIST at neutral AH"), "list text: " .. text)
 
