@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added: WoW Classic Era (1.15.9) support through `NeutralFlip_Vanilla.toc` and `Legacy.lua`, using the older Era auction-house calls. No deposit-at-risk figure on Era. Forever is unchanged.
+
 ## 0.4.1
 - Cancel pending and chunked scans on a new result, AH close, market correction or price wipe; never mark empty, incomplete or timed-out snapshots successful.
 - Keep known faction and neutral price buckets isolated; pause recording at unknown locations or deposit-rate conflicts until confirmed.

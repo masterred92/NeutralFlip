@@ -29,6 +29,8 @@ NeutralFlip keeps **separate prices for your faction AH and the neutral AH**. It
 - **Thin-market flag:** shown when the gap is 20x or more, because that's usually a troll listing.
 - **Tooltip:** adds one or two lines: both prices, plus the flip if there is one.
 
+**WoW Classic Era (1.15.9):** `NeutralFlip_Vanilla.toc` (Interface 11509) loads `Legacy.lua`, which reads the older Era auction-house calls (search pages and one full scan with `/nflip scan`). Prices, flips, tooltip and `/nflip` work the same. There is no deposit-at-risk figure on Era. This path passes the offline mock-client tests only; it has not run in a live Era client yet, so please report anything odd with `/nflip report`. Retail is not supported: Retail has one cross-faction auction house, so there is nothing to compare.
+
 **It never buys, posts or clicks anything.** It only records prices the AH already shows you, from your own searches or a full scan you start yourself. It also picks up full scans started by PriceLog or MatTooltip. You make every purchase and post.
 
 **Good to know:** the 5% faction / 15% neutral cuts come from [AHledger](https://ahledger.com/wow-forever/auction-house), and you can change them with `/nflip cut`. Unknown or conflicting locations pause recording; a deposit-rate conflict also pauses automatic recording until you explicitly confirm the market. If a spot is detected as the wrong auction house, `/nflip here neutral` or `/nflip here faction` fixes it for that spot.

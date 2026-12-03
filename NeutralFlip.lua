@@ -202,7 +202,7 @@ end
 -- the documented fields here so a bid-only auction can be skipped safely.
 local function scanRow(i)
   local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID, hasAll =
-    C_AuctionHouse.GetReplicateItemInfo(i)
+    (ns.LegacyRawRow or C_AuctionHouse.GetReplicateItemInfo)(i)
   if C.Safe(hasAll) ~= true then return nil, "incomplete row" end
   itemID, count, buyout = C.SafeNumber(itemID), C.SafeNumber(count), C.SafeNumber(buyout)
   if not (positiveInteger(itemID) and positiveInteger(count) and buyout and buyout >= 0
@@ -433,9 +433,19 @@ f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("AUCTION_HOUSE_SHOW")
 f:RegisterEvent("AUCTION_HOUSE_CLOSED")
-f:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
-f:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
-f:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
+-- Each client knows only its own AH events (registering an unknown one is an error), so try them all.
+for _, ev in ipairs({ "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
+  "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_ITEM_LIST_UPDATE" }) do pcall(f.RegisterEvent, f, ev) end
+
+local function OnReplicateUpdate()
+  if not sameHouse() then return end
+  local state = beginScan("waiting for rows")
+  C_Timer.After(2, function()
+    if validScan(state) and not Core.SafeCall("scan start", NF.ProcessReplicate, state) and scanState == state then
+      cancelScan("failed to start", true)
+    end
+  end)
+end
 
 local announced = {}
 function NF.OnAHShow()
@@ -506,15 +516,10 @@ f:SetScript("OnEvent", function(_, event, arg1)
     session = session + 1
     ahOpen, house, currentKind, location, classification = false, nil, nil, nil, "closed"
     recordingReady = false
-  elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
-    -- Also catches a full scan started by PriceLog or MatTooltip, so one scan feeds all three.
-    if not sameHouse() then return end
-    local state = beginScan("waiting for rows")
-    C_Timer.After(2, function()
-      if validScan(state) and not Core.SafeCall("scan start", NF.ProcessReplicate, state) and scanState == state then
-        cancelScan("failed to start", true)
-      end
-    end)
+  elseif event == "REPLICATE_ITEM_LIST_UPDATE" then OnReplicateUpdate() -- also catches a scan started by PriceLog or MatTooltip
+  elseif event == "AUCTION_ITEM_LIST_UPDATE" then -- Classic Era only: answers both searches and full scans
+    if C.AHListKind and C.AHListKind() == "replicate" then OnReplicateUpdate()
+    elseif not C.InCombat() then Core.SafeCall("browse", OnBrowse) end
   elseif C.InCombat() then return
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then Core.SafeCall("browse", OnBrowse)
   elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then Core.SafeCall("commodity", OnCommodity, arg1)
@@ -534,7 +539,8 @@ local HELP = "/nflip (list flips) | scan | here neutral|faction|auto | status | 
   .. " | age <hours> | margin 0.2 | tooltip | way [bootybay|gadgetzan|everlook] | debug | report | wipe"
 
 -- Startup self-check: one loud warning if Forever lacks an API we need; first-run guide; /nflip debug.
-NF.REQUIRED_APIS = { "C_AuctionHouse.ReplicateItems", "C_AuctionHouse.GetNumReplicateItems", "C_AuctionHouse.GetReplicateItemInfo",
+NF.REQUIRED_APIS = C.LEGACY_AH and { "QueryAuctionItems", "CanSendAuctionQuery", "GetNumAuctionItems", "GetAuctionItemInfo",
+  "C_Container.GetContainerItemInfo", "TooltipDataProcessor.AddTooltipPostCall" } or { "C_AuctionHouse.ReplicateItems", "C_AuctionHouse.GetNumReplicateItems", "C_AuctionHouse.GetReplicateItemInfo",
   "C_AuctionHouse.GetBrowseResults", "C_AuctionHouse.GetNumCommoditySearchResults", "C_AuctionHouse.GetCommoditySearchResultInfo",
   "C_AuctionHouse.IsThrottledMessageSystemReady", "C_Container.GetContainerItemInfo", "TooltipDataProcessor.AddTooltipPostCall" }
 Core.Setup({ cmd = "/nflip", required = NF.REQUIRED_APIS, optional = { "C_Map.GetBestMapForUnit", "TomTom", "LibStub", "KennyPriceLog" },
