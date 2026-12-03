@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+- Cancel pending and chunked scans on a new result, AH close, market correction or price wipe; never mark empty, incomplete or timed-out snapshots successful.
+- Keep known faction and neutral price buckets isolated; pause recording at unknown locations or deposit-rate conflicts until confirmed.
+- Bind delayed deposit checks to their own AH session, and show generation-safe scan status and market diagnostics in /nflip status and /nflip report.
+- Preserve saved data, settings, integrations and packaging. Add mock regressions for scan and market lifecycle.
+
 ## 0.4.0
 - Adds conditional cash recovery: minimum units that must sell at the observed listing price to recover acquisition outlay and one failed posting's estimated deposit on unsold units. Unsold stock is assigned no cash proceeds, not zero asset value.
 - Unknown deposits remain unknown; listing quantity is not demand.
