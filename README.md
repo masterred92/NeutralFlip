@@ -1,6 +1,6 @@
 <p align="center"><img src="media/logo.png" alt="NeutralFlip logo" width="200"></p>
 
-# NeutralFlip (WoW: Forever) v0.4.0
+# NeutralFlip (WoW: Forever) v0.4.1
 
 The list includes conditional cash recovery when the deposit is known: how many units need to sell to recover acquisition outlay and one failed posting on unsold units. This is not a probability of sale.
 
@@ -25,13 +25,15 @@ NeutralFlip keeps **separate prices for your faction AH and the neutral AH**. It
 - **Net of the cut:** each listing is priced 1c under the lowest one you saw, and the profit shown is after the 5% or 15% cut.
 - **Filters:** a flip only shows if its profit is at least 20% of the buy price and at least 50c a unit. Prices older than 24 hours are ignored.
 - **Quantity:** capped at what's listed at the lowest price and at what the other house lists.
-- **Deposit at risk:** you get the deposit back if the item sells. The rate is measured with `C_AuctionHouse.CalculateCommodityDeposit` the first time you open each kind of AH.
+- **Deposit at risk:** you get the deposit back if the item sells. The rate is checked with `C_AuctionHouse.CalculateCommodityDeposit` shortly after opening a recognized AH, when suitable item data is available.
 - **Thin-market flag:** shown when the gap is 20x or more, because that's usually a troll listing.
 - **Tooltip:** adds one or two lines: both prices, plus the flip if there is one.
 
 **It never buys, posts or clicks anything.** It only records prices the AH already shows you, from your own searches or a full scan you start yourself. It also picks up full scans started by PriceLog or MatTooltip. You make every purchase and post.
 
-**Good to know:** the 5% faction / 15% neutral cuts come from [AHledger](https://ahledger.com/wow-forever/auction-house), and you can change them with `/nflip cut`. If a spot is detected as the wrong auction house, `/nflip here neutral` or `/nflip here faction` fixes it for that spot.
+**Good to know:** the 5% faction / 15% neutral cuts come from [AHledger](https://ahledger.com/wow-forever/auction-house), and you can change them with `/nflip cut`. Unknown or conflicting locations pause recording; a deposit-rate conflict also pauses automatic recording until you explicitly confirm the market. If a spot is detected as the wrong auction house, `/nflip here neutral` or `/nflip here faction` fixes it for that spot.
+
+Full scans are committed only after all rows have been inspected. Empty, incomplete, interrupted and timed-out scans do not update the last successful scan. `/nflip status` and `/nflip report` show the market classification and scan outcome.
 
 **Extras**
 - **TomTom arrow:** `/nflip way` points a TomTom arrow at the nearest neutral AH (Gadgetzan on Kalimdor, Booty Bay in the Eastern Kingdoms), or `/nflip way everlook`. Only if TomTom is installed. It sets a waypoint; you do the walking.

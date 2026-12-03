@@ -94,7 +94,7 @@ W.now = W.now + 25 * 3600
 check(#NF.Opportunities() == 0, "prices older than 24h ignored")
 
 -- Cross-check warns when the zone guess disagrees with the deposit rate
-W.zone, W.subzone = "Elwynn Forest", "Goldshire"
+W.zone, W.subzone = "Stormwind City", "Trade District"
 W.depositRate = 1.5
 W.prints = {}
 W.fire("AUCTION_HOUSE_SHOW"); W.runTimers()
@@ -102,9 +102,9 @@ local warned = false
 for _, p in ipairs(W.prints) do if p:find("look like the NEUTRAL") then warned = true end end
 check(NF.CurrentKind() == "Alliance" and warned, "deposit cross-check warns")
 SlashCmdList.KENNYNEUTRALFLIP("here neutral")
-check(NF.CurrentKind() == "Neutral" and db.overrides["Elwynn Forest/Goldshire"] == "neutral", "/nflip here override")
+check(NF.CurrentKind() == "Neutral" and db.overrides["Stormwind City/Trade District"] == "neutral", "/nflip here override")
 SlashCmdList.KENNYNEUTRALFLIP("here auto")
-check(db.overrides["Elwynn Forest/Goldshire"] == nil, "override cleared")
+check(db.overrides["Stormwind City/Trade District"] == nil, "override cleared")
 -- map ID detection
 W.zone, W.subzone, W.mapID = "Somewhere", "", 1446
 W.fire("AUCTION_HOUSE_SHOW"); W.runTimers()
