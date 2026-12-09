@@ -3,12 +3,18 @@
 -- the file to the TOC. Any string without a translation falls back to the English text.
 local _, ns = ...
 ns.Core.AddLocale("enUS", {
+  ["Both houses have recent prices, but no matching item. Search for the same item at both houses."] = true,
   ["Its results are recorded here too."] = true,
   ["Last full scan"] = true,
-  ["Nothing worth carrying yet. Search or /nflip scan at BOTH your faction AH and a neutral AH (Booty Bay, Gadgetzan, Everlook), then check again."] = true,
+  ["Matching prices found. No route clears both filters after the AH cut: %s per unit and %g%% margin."] = true,
+  ["Need recent faction prices. Search or /nflip scan at the %s AH."] = true,
+  ["Need recent neutral prices. Search or /nflip scan in Booty Bay, Gadgetzan or Everlook."] = true,
+  ["Nothing worth carrying yet."] = true,
+  ["Search or /nflip scan at your faction AH and at a neutral AH in Booty Bay, Gadgetzan or Everlook."] = true,
+  ["Showing %d of %d routes by estimated total profit if all units sell. Thin markets appear last."] = true,
   ["Some features are switched off. Type"] = true,
+  ["Type /nflip to open your ranked flip list. Search or /nflip scan at both your faction AH and a neutral AH to compare prices."] = true,
   ["WARNING: this client is missing APIs this addon needs:"] = true,
-  ["Welcome! Search or /nflip scan at your faction AH and at a neutral AH, then /nflip lists what to carry where."] = true,
   ["a full scan was already started by"] = true,
   ["client"] = true,
   ["last full scan"] = true,

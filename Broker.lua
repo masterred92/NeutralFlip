@@ -15,12 +15,12 @@ end
 local function tooltip(tt)
   tt:AddLine("NeutralFlip")
   local list = NF.UpdateBroker() or {}
-  if #list == 0 then tt:AddLine("Nothing worth carrying yet. Record prices at both AHs.", 1, 1, 1, true) end
+  if #list == 0 then tt:AddLine("Nothing worth carrying yet. Open /nflip for setup and scan guidance.", 1, 1, 1, true) end
   for i = 1, math.min(5, #list) do
     local o = list[i]
     tt:AddDoubleLine(("%s  %s > %s"):format(o.name, NF.KindLabel(o.from), NF.KindLabel(o.to)), "+" .. C.Money(o.total), 1, 1, 1, 0.2, 1, 0.6)
   end
-  tt:AddLine("Left-click: flip list. Right-click: TomTom arrow to a neutral AH.", 0.6, 0.6, 0.6, true)
+  tt:AddLine("Left-click or /nflip: ranked flip list. Right-click: TomTom arrow to a neutral AH.", 0.6, 0.6, 0.6, true)
 end
 
 function NF.InstallBroker()

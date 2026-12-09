@@ -389,17 +389,42 @@ function NF.FormatLine(i, o)
   return s .. " [" .. table.concat(notes, ", ") .. "]"
 end
 
+local function emptyListHint(fac, now)
+  local home, neutral = houseData(fac).items, houseData(NEUTRAL).items
+  local hasHome, hasNeutral = false, false
+  for id, record in pairs(home) do
+    if fresh(record, now) then
+      hasHome = true
+      if fresh(neutral[id], now) then
+        return (L["Matching prices found. No route clears both filters after the AH cut: %s per unit and %g%% margin."])
+          :format(C.Money(settings.minProfit), settings.minMargin * 100)
+      end
+    end
+  end
+  for _, record in pairs(neutral) do
+    if fresh(record, now) then hasNeutral = true; break end
+  end
+  if hasHome and hasNeutral then return L["Both houses have recent prices, but no matching item. Search for the same item at both houses."] end
+  if hasHome then return L["Need recent neutral prices. Search or /nflip scan in Booty Bay, Gadgetzan or Everlook."] end
+  if hasNeutral then return (L["Need recent faction prices. Search or /nflip scan at the %s AH."]):format(fac) end
+  return L["Search or /nflip scan at your faction AH and at a neutral AH in Booty Bay, Gadgetzan or Everlook."]
+end
+
 function NF.ListText(now)
+  now = now or C.Now()
   local list = NF.Opportunities(now)
   local lines = {}
   local fac = playerFaction()
   lines[1] = ("%s: %s AH vs neutral AH. Cuts %g%% / %g%%. Prices older than %gh ignored.")
     :format(realmName(), fac, settings.cutFaction * 100, settings.cutNeutral * 100, settings.maxAgeHours)
   if #list == 0 then
-    lines[2] = L["Nothing worth carrying yet. Search or /nflip scan at BOTH your faction AH and a neutral AH (Booty Bay, Gadgetzan, Everlook), then check again."]
+    lines[2] = L["Nothing worth carrying yet."] .. " " .. emptyListHint(fac, now)
     local fresh1, fresh2 = houseData(fac).lastScan, houseData(NEUTRAL).lastScan
     lines[3] = ("%s: %s %s, %s %s"):format(L["Last full scan"], fac, fresh1 > 0 and date("%d %b %H:%M", fresh1) or L["never"],
       L["neutral"], fresh2 > 0 and date("%d %b %H:%M", fresh2) or L["never"])
+  else
+    lines[2] = (L["Showing %d of %d routes by estimated total profit if all units sell. Thin markets appear last."])
+      :format(math.min(#list, settings.listSize), #list)
   end
   for i = 1, math.min(#list, settings.listSize) do lines[#lines + 1] = NF.FormatLine(i, list[i]) end
   lines[#lines + 1] = ""
@@ -417,7 +442,7 @@ local function OnItemTooltip(tooltip, data)
   if not (fresh(a, now) or fresh(b, now)) then return end
   local function part(label, r) return label .. " " .. (fresh(r, now) and C.Money(r.p) or "-") end
   if tooltip.Claim then tooltip.Claim("price.auction") end -- MatTooltip then skips its own AH price line
-  tooltip:AddLine("|cff33ff99NeutralFlip|r " .. part(fac, a) .. " | " .. part("Neutral", b))
+  tooltip:AddLine("|cff33ff99NeutralFlip|r (/nflip) " .. part(fac, a) .. " | " .. part("Neutral", b))
   for _, o in ipairs(NF.ItemRoutes(itemID, now, {})) do
     if not o.thin then
       tooltip:AddLine(("|cff33ff99  buy at %s, list at %s: +%s each|r"):format(NF.KindLabel(o.from), NF.KindLabel(o.to), C.Money(o.profit)))
@@ -462,12 +487,12 @@ function NF.OnAHShow()
     return
   end
   -- One line per auction house per session (not on every visit), unless there are flips to report.
-  local _, n = NF.ListText()
+  local n = #NF.Opportunities()
   local key = NF.LocationKey()
   if n > 0 or not announced[key] then
     announced[key] = true
     Core.Print(("this is the %s auction house (%s). %s"):format(NF.KindLabel(kind), why,
-      n > 0 and (n .. " flips found: /nflip") or "Search or /nflip scan to record prices."))
+      n > 0 and (n .. " flips found: /nflip") or "Type /nflip for ranked flips and setup. Use /nflip scan here to record prices."))
   end
   C_Timer.After(1, function()
     if not sameHouse() or session ~= generation or currentKind ~= kind then return end
@@ -545,7 +570,7 @@ NF.REQUIRED_APIS = C.LEGACY_AH and { "QueryAuctionItems", "CanSendAuctionQuery",
   "C_AuctionHouse.IsThrottledMessageSystemReady", "C_Container.GetContainerItemInfo", "TooltipDataProcessor.AddTooltipPostCall" }
 Core.Setup({ cmd = "/nflip", required = NF.REQUIRED_APIS, optional = { "C_Map.GetBestMapForUnit", "TomTom", "LibStub", "KennyPriceLog" },
   db = function() return db end,
-  firstRun = { L["Welcome! Search or /nflip scan at your faction AH and at a neutral AH, then /nflip lists what to carry where."] }, -- one line on first install only
+  firstRun = { L["Type /nflip to open your ranked flip list. Search or /nflip scan at both your faction AH and a neutral AH to compare prices."] }, -- one line on first install only
   debugLines = function()
     local out = { L["location"] .. ": " .. NF.LocationKey() .. " -> " .. NF.KindLabel((NF.DetectKind())) }
     for key, h in pairs(db.houses) do
@@ -572,7 +597,7 @@ SlashCmdList.KENNYNEUTRALFLIP = function(msg)
   local cmd, rest = (msg or ""):match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "" or cmd == "list" then
-    Core.OpenView(function() Core.ShowText("List", "NeutralFlip: what to carry where (Ctrl+C copies)", (NF.ListText())) end)
+    Core.OpenView(function() Core.ShowText("List", "NeutralFlip: ranked flips (Ctrl+C copies)", (NF.ListText())) end)
   elseif cmd == "scan" then
     if not ahOpen then Core.Print("open an auction house first.") return end
     if not activeHouse() then Core.Print("market not ready; wait for the deposit check or use /nflip here neutral|faction if unknown.") return end

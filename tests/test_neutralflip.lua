@@ -14,6 +14,22 @@ W.fire("PLAYER_LOGIN"); W.runTimers()
 local NF, db = KennyNeutralFlip, KennyNeutralFlipDB
 check(db.schema == 2 and db.houses and db.overrides and db.rates, "schema 2 tables")
 
+do
+  local home, neutral = NF.HouseData("Alliance").items, NF.HouseData("Neutral").items
+  local price = { p = 100, t = W.now }
+  check(NF.ListText():find("at your faction AH and at a neutral AH", 1, true), "empty installation explains both markets")
+  home[785] = price
+  neutral[785] = { p = 100, t = W.now - 25 * 3600 }
+  check(NF.ListText():find("Need recent neutral prices", 1, true), "stale neutral quote cannot complete a pair")
+  neutral[785], neutral[2447] = nil, price
+  check(NF.ListText():find("no matching item", 1, true), "different item IDs cannot complete a pair")
+  home[785] = nil
+  check(NF.ListText():find("Need recent faction prices", 1, true), "neutral-only data requests faction prices")
+  home[2447] = price
+  check(NF.ListText():find("No route clears both filters", 1, true), "same prices on both sides explain filters")
+  home[2447], neutral[2447] = nil, nil
+end
+
 -- Faction AH in Stormwind
 W.zone, W.subzone = "Stormwind City", "Trade District"
 W.bags[0] = { [1] = { 2447, 5 } }
