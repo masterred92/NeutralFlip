@@ -32,4 +32,11 @@ check(dbg:find("OK      " .. path, 1, true), "debug shows API found")
 W.prints = {}
 SlashCmdList[next(SlashCmdList)]("debug")
 check(#W.prints >= 2, "/" .. name .. " debug prints a self-check")
+-- Core.Migrate never leaves db.settings nil, so Core.Settings(db.settings, ...) cannot error after a downgrade.
+local down, okDown = Core.Migrate({ schema = 999 }, {}, 1)
+check(okDown == false and down.schema == 999 and type(down.settings) == "table", "newer schema (downgrade) keeps data and gets a settings table")
+local kept = Core.Migrate({ schema = 999, settings = { x = 1 } }, {}, 1)
+check(kept.settings.x == 1, "downgrade keeps existing settings")
+local bad, okBad = Core.Migrate({ schema = 0 }, { function() error("boom") end }, 1)
+check(okBad == false and type(bad.settings) == "table", "failed migration gets a settings table")
 W.done(name .. " selfcheck")

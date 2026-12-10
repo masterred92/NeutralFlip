@@ -1,6 +1,6 @@
 <p align="center"><img src="media/logo.png" alt="NeutralFlip logo" width="200"></p>
 
-# NeutralFlip (WoW: Forever) v0.4.2
+# NeutralFlip (WoW: Forever) v0.4.3
 
 **Type `/nflip` to open the ranked flip list.** Search for the same item at your faction auction house and a neutral auction house (Booty Bay, Gadgetzan or Everlook), or run `/nflip scan` at each. Open `/nflip` again to compare both directions. By default, both prices must be from the last 24 hours.
 

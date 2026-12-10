@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3
+- KennyShared 2.0.1: settings load safely after going back to an older version of the addon; saved data from a newer version no longer causes a Lua error on login.
+
 ## 0.4.2
 - Find the ranked list with /nflip from the welcome message, auction house and price tooltip. Empty results explain missing or stale prices, unmatched items or insufficient margins.
 - Added: WoW Classic Era (1.15.9) support through `NeutralFlip_Vanilla.toc` and `Legacy.lua`, using the older Era auction-house calls. No deposit-at-risk figure on Era. Forever is unchanged.

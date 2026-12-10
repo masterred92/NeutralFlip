@@ -1,4 +1,4 @@
--- KennyShared 2.0.0 Core.lua. Canonical copy: github.com/masterred92/wow-forever-addons lib/KennyShared.
+-- KennyShared 2.0.1 Core.lua. Canonical copy: github.com/masterred92/wow-forever-addons lib/KennyShared.
 -- Copied into each addon's Libs/KennyShared by tools/sync_lib.sh; CI fails if a copy differs. Do not edit a copy.
 -- SavedVariables with defaults in code + schema migrations, a pcall error ring buffer,
 -- a copyable bug-report window, and plugin registration helpers. Written from scratch (MIT).
@@ -9,7 +9,7 @@ local C = ns.Compat
 
 Core.MAX_ERRORS = 5
 Core.REPORT_LIMIT = 2000
-Core.LIB_VERSION = "2.0.0"
+Core.LIB_VERSION = "2.0.1"
 -- The addon's repo comes from its TOC (## X-Website), so this file is identical in every addon.
 Core.ISSUES_URL = (C.AddOnMeta(ADDON, "X-Website") or ("https://github.com/masterred92/" .. ADDON)) .. "/issues"
 
@@ -58,13 +58,14 @@ function Core.Migrate(db, migrations, latest)
   local from = tonumber(db.schema) or 0
   if from > latest then
     Core.RecordError("migrate", ("SavedVariables schema %d is newer than this version supports (%d)"):format(from, latest))
+    db.settings = db.settings or {}
     return db, false
   end
   for v = from + 1, latest do
     local m = migrations[v]
     if m then
       local ok, newdb = pcall(m, db)
-      if not ok then Core.RecordError("migrate " .. v, newdb) return db, false end
+      if not ok then Core.RecordError("migrate " .. v, newdb) db.settings = db.settings or {} return db, false end
       db = newdb or db
     end
     db.schema = v
