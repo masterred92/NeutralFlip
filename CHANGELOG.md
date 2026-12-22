@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4
+- Combat: `/nflip`, `/nflip report` and `/nflip way` wait until combat ends so the copyable window cannot steal movement keys. Auction reads still pause in combat. Login and `/reload` stay quiet after the one-line first-run guide.
+- Routes flag stale samples (either price older than 6 hours), thin samples (few units listed or unknown quantity at the lowest buy price) and thin markets. Those routes sort last. The tooltip recommends a buy only when the sample is high confidence.
+- Each listed route shows the destination cut, both price ages, and whether the deposit and cash recovery are known. Unknown deposits stay unknown.
+- Saved data schema, Forever (16001) and Classic Era (11509) paths, and existing settings are unchanged.
+
 ## 0.4.3
 - KennyShared 2.0.1: settings load safely after going back to an older version of the addon; saved data from a newer version no longer causes a Lua error on login.
 
@@ -52,7 +58,7 @@
 - Tests now fail CI on any luacheck warning, and the API check also covers TomTom and LibDataBroker calls.
 
 ## 0.1.0 (first public release)
-- Added the CurseForge and Wago project IDs to the TOC for automatic packaging, and an icon for the AddOns list (`media/icon.tga`).
+- Added the CurseForge project ID to the TOC for automatic packaging, and an icon for the AddOns list (`media/icon.tga`).
 - First version. Keeps faction and neutral AH prices apart, detected by zone or map, with a deposit-rate cross-check and a manual override.
 - Lists flips in both directions, net of the 5%/15% cut, with deposit at risk, freshness and quantity caps, and a thin-market flag.
 - Tooltip shows both prices and the flip. Uses your own searches and full scans, including scans started by PriceLog or MatTooltip.

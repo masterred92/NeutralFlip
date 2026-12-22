@@ -11,7 +11,7 @@ ns.Core.AddLocale("enUS", {
   ["Need recent neutral prices. Search or /nflip scan in Booty Bay, Gadgetzan or Everlook."] = true,
   ["Nothing worth carrying yet."] = true,
   ["Search or /nflip scan at your faction AH and at a neutral AH in Booty Bay, Gadgetzan or Everlook."] = true,
-  ["Showing %d of %d routes by estimated total profit if all units sell. Thin markets appear last."] = true,
+  ["Showing %d of %d routes by estimated total profit if all units sell. Low-confidence routes appear last."] = true,
   ["Some features are switched off. Type"] = true,
   ["Type /nflip to open your ranked flip list. Search or /nflip scan at both your faction AH and a neutral AH to compare prices."] = true,
   ["WARNING: this client is missing APIs this addon needs:"] = true,

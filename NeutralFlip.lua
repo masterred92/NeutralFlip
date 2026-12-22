@@ -19,6 +19,9 @@ local DEFAULTS = {
   minMargin = 0.20,    -- profit must be at least 20% of the buy price...
   minProfit = 50,      -- ...and at least this many copper per unit
   maxRatio = 20,       -- sell/buy above this is flagged "thin market, check by hand"
+  staleHours = 6,      -- still compared until maxAgeHours, but flagged once either side is older than this
+  minBuyQty = 2,       -- fewer units at the lowest buy price is a thin sample
+  minSellQty = 3,      -- fewer units listed on the sell side is a thin sample
   keepDays = 14,       -- prices older than this are pruned at login
   tooltip = true,
   listSize = 15,
@@ -302,6 +305,8 @@ local function fresh(rec, now)
 end
 
 -- One route: buy at `from` for buy.p, list at `to` 1c under its lowest listing.
+-- Profit is after the destination house cut. Thin, thin-sample and stale routes stay listed
+-- with flags; they are never presented as a clean recommendation.
 local function route(itemID, buy, sell, cut, from, to, now, bags)
   if not (buy and sell) then return nil end
   local listAt = sell.p - 1
@@ -312,14 +317,26 @@ local function route(itemID, buy, sell, cut, from, to, now, bags)
   if sell.n and sell.n > 0 then qty = math.min(qty, sell.n) end -- don't carry more than the other side lists
   local info = C.GetItemInfo(itemID)
   local rate = db.rates[to == NEUTRAL and "neutral" or "faction"]
+  local buyAge, sellAge = now - buy.t, now - sell.t
+  local age = math.max(buyAge, sellAge)
+  local thin = sell.p > buy.p * settings.maxRatio
+  local thinSample = (not buy.q or buy.q < settings.minBuyQty)
+    or (not sell.n or sell.n < settings.minSellQty)
+    or (buy.n ~= nil and buy.n < settings.minSellQty)
+  local stale = age > settings.staleHours * 3600
   return {
     itemID = itemID, name = (info and info.name) or C.GetItemName(itemID) or ("item " .. itemID),
     from = from, to = to, buy = buy.p, listAt = listAt, net = net, profit = profit, qty = qty,
     qtyKnown = buy.q ~= nil, total = profit * qty, carried = bags[itemID] or 0,
-    thin = sell.p > buy.p * settings.maxRatio,
+    cut = cut, thin = thin, thinSample = thinSample, stale = stale,
+    lowConfidence = thin or thinSample or stale,
     deposit = (rate and info and info.sellPrice) and math.floor(rate * info.sellPrice * qty) or nil,
-    age = math.max(now - buy.t, now - sell.t), buyAge = now - buy.t, sellAge = now - sell.t,
+    age = age, buyAge = buyAge, sellAge = sellAge,
   }
+end
+
+function NF.Confident(o)
+  return o and not o.lowConfidence
 end
 
 -- Cash recovery scenario: unsold stock is assigned zero cash proceeds, not zero asset value.
@@ -363,7 +380,7 @@ function NF.Opportunities(now)
     end
   end
   table.sort(out, function(x, y)
-    if x.thin ~= y.thin then return y.thin end
+    if x.lowConfidence ~= y.lowConfidence then return y.lowConfidence end
     if x.total ~= y.total then return x.total > y.total end
     return x.itemID < y.itemID
   end)
@@ -376,15 +393,22 @@ local function ago(sec)
 end
 
 function NF.FormatLine(i, o)
-  local s = ("%d. %s: BUY at %s AH at %s or less (%s%d) -> LIST at %s AH at %s -> +%s each, about %s if all sell"):format(
+  local s = ("%d. %s: BUY at %s AH at %s or less (%s%d) -> LIST at %s AH at %s -> +%s each after %g%% cut, about %s if all sell"):format(
     i, o.name, NF.KindLabel(o.from), C.Money(o.buy), o.qtyKnown and "x" or "x?", o.qty,
-    NF.KindLabel(o.to), C.Money(o.listAt), C.Money(o.profit), C.Money(o.total))
+    NF.KindLabel(o.to), C.Money(o.listAt), C.Money(o.profit), (o.cut or 0) * 100, C.Money(o.total))
   local notes = { ("%s %s %s, %s %s %s"):format(NF.KindLabel(o.from), L["price"], ago(o.buyAge), NF.KindLabel(o.to), L["price"], ago(o.sellAge)) .. " " .. L["old"] }
+  notes[#notes + 1] = o.lowConfidence and "confidence low" or "confidence high"
   if not o.qtyKnown then notes[#notes + 1] = "quantity at lowest buy price unknown" end
-  if o.deposit then notes[#notes + 1] = "deposit at risk " .. C.Money(o.deposit) else notes[#notes + 1] = "deposit unknown" end
+  if o.deposit then
+    notes[#notes + 1] = "deposit at risk " .. C.Money(o.deposit)
+  else
+    notes[#notes + 1] = "deposit unknown; cash recovery not estimated"
+  end
   local recovery = NF.RecoveryUnits(o)
   if recovery then notes[#notes + 1] = ("cash recovery: sell %d/%d (one posting)"):format(recovery, o.qty) end
   if o.carried > 0 then notes[#notes + 1] = "you carry " .. o.carried end
+  if o.stale then notes[#notes + 1] = ("STALE SAMPLE: older than %gh, check by hand"):format(settings.staleHours) end
+  if o.thinSample then notes[#notes + 1] = "THIN SAMPLE: few units listed, check by hand" end
   if o.thin then notes[#notes + 1] = "THIN MARKET: check by hand" end
   return s .. " [" .. table.concat(notes, ", ") .. "]"
 end
@@ -423,7 +447,7 @@ function NF.ListText(now)
     lines[3] = ("%s: %s %s, %s %s"):format(L["Last full scan"], fac, fresh1 > 0 and date("%d %b %H:%M", fresh1) or L["never"],
       L["neutral"], fresh2 > 0 and date("%d %b %H:%M", fresh2) or L["never"])
   else
-    lines[2] = (L["Showing %d of %d routes by estimated total profit if all units sell. Thin markets appear last."])
+    lines[2] = (L["Showing %d of %d routes by estimated total profit if all units sell. Low-confidence routes appear last."])
       :format(math.min(#list, settings.listSize), #list)
   end
   for i = 1, math.min(#list, settings.listSize) do lines[#lines + 1] = NF.FormatLine(i, list[i]) end
@@ -433,6 +457,7 @@ function NF.ListText(now)
 end
 
 -- Tooltip: at most two lines, only added, never replacing anything another addon shows.
+-- Adding lines is safe in combat; the list window is not opened from here.
 local function OnItemTooltip(tooltip, data)
   if not (settings and settings.tooltip) then return end
   local itemID = data and C.SafeNumber(data.id)
@@ -443,12 +468,26 @@ local function OnItemTooltip(tooltip, data)
   local function part(label, r) return label .. " " .. (fresh(r, now) and C.Money(r.p) or "-") end
   if tooltip.Claim then tooltip.Claim("price.auction") end -- MatTooltip then skips its own AH price line
   tooltip:AddLine("|cff33ff99NeutralFlip|r (/nflip) " .. part(fac, a) .. " | " .. part("Neutral", b))
+  local flagged = false
   for _, o in ipairs(NF.ItemRoutes(itemID, now, {})) do
-    if not o.thin then
-      tooltip:AddLine(("|cff33ff99  buy at %s, list at %s: +%s each|r"):format(NF.KindLabel(o.from), NF.KindLabel(o.to), C.Money(o.profit)))
-      break
+    if NF.Confident(o) then
+      tooltip:AddLine(("|cff33ff99  buy at %s, list at %s: +%s each after %g%% cut|r"):format(
+        NF.KindLabel(o.from), NF.KindLabel(o.to), C.Money(o.profit), o.cut * 100))
+      return
     end
+    if o then flagged = true end
   end
+  if flagged then
+    tooltip:AddLine("|cffffcc00  low confidence: check /nflip for sample age and quantity|r")
+  end
+end
+
+-- Copyable windows steal keyboard focus. Hardcore combat must keep movement keys.
+function NF.OpenUI(kind)
+  if C.InCombat() then Core.Print("not in combat.") return false end
+  if kind == "report" then return true end
+  Core.OpenView(function() Core.ShowText("List", "NeutralFlip: ranked flips (Ctrl+C copies)", (NF.ListText())) end)
+  return true
 end
 
 -- Events ----------------------------------------------------------------------------------
@@ -545,7 +584,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "AUCTION_ITEM_LIST_UPDATE" then -- Classic Era only: answers both searches and full scans
     if C.AHListKind and C.AHListKind() == "replicate" then OnReplicateUpdate()
     elseif not C.InCombat() then Core.SafeCall("browse", OnBrowse) end
-  elseif C.InCombat() then return
+  elseif C.InCombat() then return -- AH reads wait until combat ends; no frame changes here
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then Core.SafeCall("browse", OnBrowse)
   elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then Core.SafeCall("commodity", OnCommodity, arg1)
   end
@@ -585,7 +624,7 @@ Core.Setup({ cmd = "/nflip", required = NF.REQUIRED_APIS, optional = { "C_Map.Ge
 ns.Hub.Provide("flip", ADDON, function(itemID)
   if not db then return nil end
   for _, o in ipairs(NF.ItemRoutes(itemID, C.Now(), {})) do
-    if not o.thin then return { profit = o.profit, from = NF.KindLabel(o.from), to = NF.KindLabel(o.to), buy = o.buy, listAt = o.listAt } end
+    if NF.Confident(o) then return { profit = o.profit, from = NF.KindLabel(o.from), to = NF.KindLabel(o.to), buy = o.buy, listAt = o.listAt } end
   end
 end)
 Core.RegisterTextPanel("Flips", function() return (NF.ListText()) end) -- a tab in DEB's window when DEB hosts panels
@@ -597,7 +636,7 @@ SlashCmdList.KENNYNEUTRALFLIP = function(msg)
   local cmd, rest = (msg or ""):match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "" or cmd == "list" then
-    Core.OpenView(function() Core.ShowText("List", "NeutralFlip: ranked flips (Ctrl+C copies)", (NF.ListText())) end)
+    NF.OpenUI("list")
   elseif cmd == "scan" then
     if not ahOpen then Core.Print("open an auction house first.") return end
     if not activeHouse() then Core.Print("market not ready; wait for the deposit check or use /nflip here neutral|faction if unknown.") return end
@@ -643,6 +682,7 @@ SlashCmdList.KENNYNEUTRALFLIP = function(msg)
     Core.Print(("deposit/vendor rate learned: faction %s, neutral %s."):format(
       db.rates.faction and ("%.2f"):format(db.rates.faction) or "?", db.rates.neutral and ("%.2f"):format(db.rates.neutral) or "?"))
   elseif cmd == "report" then
+    if not NF.OpenUI("report") then return end
     local lines = { "schema " .. tostring(db.schema), "kind " .. tostring(currentKind), "location " .. NF.LocationKey(),
       "classification " .. classification, "AH open " .. tostring(ahOpen),
       "recording " .. (activeHouse() and "enabled" or "paused"),

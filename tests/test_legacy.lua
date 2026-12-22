@@ -71,5 +71,6 @@ W.rows = { { 785, 30, 57000 } }
 W.fire("AUCTION_ITEM_LIST_UPDATE")
 local o = NF.Opportunities()[1]
 check(o and o.itemID == 785 and o.from == "Alliance" and o.to == "Neutral", "flip found from legacy data")
+check(o and o.deposit == nil and NF.FormatLine(1, o):find("deposit unknown", 1, true), "Era lists unknown deposit without inventing cash recovery")
 check(NF.ProbeDepositRate() == nil, "no deposit probe without C_AuctionHouse")
 W.done("NeutralFlip Era")
