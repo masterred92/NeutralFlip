@@ -1,10 +1,10 @@
 <p align="center"><img src="media/logo.png" alt="NeutralFlip logo" width="200"></p>
 
-# NeutralFlip (WoW: Forever) v0.4.3
+# NeutralFlip (WoW: Forever) v0.4.4
 
 **Type `/nflip` to open the ranked flip list.** Search for the same item at your faction auction house and a neutral auction house (Booty Bay, Gadgetzan or Everlook), or run `/nflip scan` at each. Open `/nflip` again to compare both directions. By default, both prices must be from the last 24 hours.
 
-Routes are ranked by estimated total profit after the auction cut if all units sell. Thin-market routes appear last. If the list is empty, it explains which market needs prices, whether the item records overlap, or whether the margins are too small.
+Routes are ranked by estimated total profit after the auction cut if all units sell. Low-confidence routes (thin market, thin sample, or a price older than 6 hours) appear last and are flagged. If the list is empty, it explains which market needs prices, whether the item records overlap, or whether the margins are too small.
 
 The list includes conditional cash recovery when the deposit is known: how many units need to sell to recover acquisition outlay and one failed posting on unsold units. This is not a probability of sale.
 
@@ -15,7 +15,7 @@ The list includes conditional cash recovery when the deposit is known: how many 
 [Explore the MasterRed addon collection](https://github.com/masterred92)
 
 
-[![Tests](https://github.com/masterred92/NeutralFlip/actions/workflows/tests.yml/badge.svg)](https://github.com/masterred92/NeutralFlip/actions/workflows/tests.yml) [![WoW: Forever](https://img.shields.io/badge/WoW%3A%20Forever-Interface%2016001-c8a165)](https://github.com/masterred92/NeutralFlip/blob/main/NeutralFlip.toc) [![Release](https://img.shields.io/github/v/release/masterred92/NeutralFlip?label=release)](https://github.com/masterred92/NeutralFlip/releases) [![License: MIT](https://img.shields.io/github/license/masterred92/NeutralFlip)](https://github.com/masterred92/NeutralFlip/blob/main/LICENSE) [![CurseForge](https://img.shields.io/badge/CurseForge-NeutralFlip-f16436)](https://www.curseforge.com/wow/addons/neutralflip) [![Wago](https://img.shields.io/badge/Wago-NeutralFlip-c1272d)](https://addons.wago.io/addons/neutralflip)
+[![Tests](https://github.com/masterred92/NeutralFlip/actions/workflows/tests.yml/badge.svg)](https://github.com/masterred92/NeutralFlip/actions/workflows/tests.yml) [![WoW: Forever](https://img.shields.io/badge/WoW%3A%20Forever-Interface%2016001-c8a165)](https://github.com/masterred92/NeutralFlip/blob/main/NeutralFlip.toc) [![Release](https://img.shields.io/github/v/release/masterred92/NeutralFlip?label=release)](https://github.com/masterred92/NeutralFlip/releases) [![License: MIT](https://img.shields.io/github/license/masterred92/NeutralFlip)](https://github.com/masterred92/NeutralFlip/blob/main/LICENSE) [![CurseForge](https://img.shields.io/badge/CurseForge-NeutralFlip-f16436)](https://www.curseforge.com/wow/addons/neutralflip)
 
 In WoW: Forever each faction has its own auction house. The goblin auctioneers in **Booty Bay, Gadgetzan and Everlook** run the only cross-faction market. Prices there often differ a lot from your faction's house (see [auctionhouse.fyi Horde vs Alliance](https://auctionhouse.fyi/horde-vs-alliance)).
 
@@ -26,14 +26,17 @@ NeutralFlip keeps **separate prices for your faction AH and the neutral AH**. It
 ```
 
 - **Both directions:** faction to neutral, and neutral to faction.
-- **Net of the cut:** each listing is priced 1c under the lowest one you saw, and the profit shown is after the 5% or 15% cut.
+- **Net of the cut:** each listing is priced 1c under the lowest one you saw, and the profit shown is after the 5% faction or 15% neutral cut.
 - **Filters:** a flip only shows if its profit is at least 20% of the buy price and at least 50c a unit. Prices older than 24 hours are ignored.
 - **Quantity:** capped at what's listed at the lowest price and at what the other house lists.
-- **Deposit at risk:** you get the deposit back if the item sells. The rate is checked with `C_AuctionHouse.CalculateCommodityDeposit` shortly after opening a recognized AH, when suitable item data is available.
+- **Deposit at risk:** you get the deposit back if the item sells. The rate is checked with `C_AuctionHouse.CalculateCommodityDeposit` shortly after opening a recognized AH, when suitable item data is available. If the deposit is unknown, cash recovery is not estimated.
 - **Thin-market flag:** shown when the gap is 20x or more, because that's usually a troll listing.
-- **Tooltip:** adds one or two lines: both prices, plus the flip if there is one.
+- **Thin-sample flag:** shown when the buy side has fewer than 2 units at the lowest price, the quantity at that price is unknown, or either house lists fewer than 3 units.
+- **Stale-sample flag:** shown when either price is older than 6 hours. The route stays listed until 24 hours, with the age of each side.
+- **Tooltip:** adds one or two lines: both prices, plus the flip if it is high confidence. Low-confidence routes point you to `/nflip` instead of a buy line.
+- **Combat:** `/nflip`, `/nflip report` and `/nflip way` wait until you leave combat so the copyable window cannot steal movement keys. Tooltips still add their lines.
 
-**WoW Classic Era (1.15.9):** `NeutralFlip_Vanilla.toc` (Interface 11509) loads `Legacy.lua`, which reads the older Era auction-house calls (search pages and one full scan with `/nflip scan`). Prices, flips, tooltip and `/nflip` work the same. There is no deposit-at-risk figure on Era. This path passes the offline mock-client tests only; it has not run in a live Era client yet, so please report anything odd with `/nflip report`. Retail is not supported: Retail has one cross-faction auction house, so there is nothing to compare.
+**WoW Classic Era (1.15.9):** `NeutralFlip_Vanilla.toc` (Interface 11509) loads `Legacy.lua`, which reads the older Era auction-house calls (search pages and one full scan with `/nflip scan`). Prices, flips, tooltip and `/nflip` work the same. There is no deposit-at-risk figure on Era, so cash recovery stays unestimated. Report anything odd with `/nflip report`. Retail is not supported: Retail has one cross-faction auction house, so there is nothing to compare.
 
 **It never buys, posts or clicks anything.** It only records prices the AH already shows you, from your own searches or a full scan you start yourself. It also picks up full scans started by PriceLog or MatTooltip. You make every purchase and post.
 
@@ -51,7 +54,6 @@ Estimated profit is conditional on all units selling; listed quantity is not mea
 
 ## Download
 - **CurseForge:** https://www.curseforge.com/wow/addons/neutralflip. Author: [MasterRed92](https://www.curseforge.com/members/masterred/projects).
-- **Wago Addons:** https://addons.wago.io/addons/neutralflip.
 - **GitHub:** [Releases](https://github.com/masterred92/NeutralFlip/releases) · [Issues](https://github.com/masterred92/NeutralFlip/issues)
 - **Companion addons** (optional, they share AH scans): [PriceLog](https://github.com/masterred92/PriceLog) · [MatTooltip](https://github.com/masterred92/MatTooltip) · [GoldPerSpot](https://github.com/masterred92/GoldPerSpot) · [Dwarf Explorer's Bible](https://www.curseforge.com/wow/addons/dwarf-explorers-bible)
 

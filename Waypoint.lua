@@ -25,6 +25,7 @@ end
 local current
 function NF.Waypoint(which)
   which = (which or ""):lower():gsub("%s", "")
+  if ns.Compat.InCombat() then Core.Print("not in combat.") return nil end
   if type(TomTom) ~= "table" or type(TomTom.AddWaypoint) ~= "function" then
     Core.Print("install TomTom for a waypoint arrow. The neutral AHs are in Booty Bay, Gadgetzan and Everlook.")
     return nil

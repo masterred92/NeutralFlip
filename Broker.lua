@@ -31,7 +31,7 @@ function NF.InstallBroker()
     type = "data source", text = "NeutralFlip", label = "NeutralFlip",
     icon = "Interface\\AddOns\\NeutralFlip\\media\\icon",
     OnClick = function(_, button)
-      if button == "RightButton" then NF.Waypoint("") else SlashCmdList.KENNYNEUTRALFLIP("") end
+      if button == "RightButton" then NF.Waypoint("") else NF.OpenUI("list") end
     end,
     OnTooltipShow = tooltip,
   })
