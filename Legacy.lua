@@ -7,6 +7,7 @@ if C_AuctionHouse ~= nil or not GetNumAuctionItems then return end -- Forever/Re
 
 local scanRequested = false
 C.LEGACY_AH = true
+function ns.ClearLegacyRequest() scanRequested = false end
 
 function C.AHReady()
   if not CanSendAuctionQuery then return false end

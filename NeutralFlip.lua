@@ -177,6 +177,7 @@ local function cancelScan(reason, notify)
     lastScanStatus = reason
     if notify then Core.Print("full scan " .. reason .. "; no full scan recorded.") end
   end
+  if ns.ClearLegacyRequest then ns.ClearLegacyRequest() end
   scanToken = scanToken + 1
   scanState = nil
 end
@@ -184,12 +185,26 @@ end
 local function beginScan(phase)
   cancelScan()
   local state = { token = scanToken, session = session, house = house, kind = currentKind,
-    phase = phase, deadline = C.Clock() + SCAN_TIMEOUT }
+    phase = phase, started = C.Clock(), deadline = C.Clock() + SCAN_TIMEOUT }
   scanState = state
   C_Timer.After(SCAN_TIMEOUT, function()
     if scanState == state and C.Clock() >= state.deadline then cancelScan("timed out (" .. state.phase .. ")", true) end
   end)
   return state
+end
+
+local function scanSummary()
+  local state = scanState
+  if not state then
+    local hub = ns.Hub
+    local left = (hub.SCAN_COOLDOWN or SCAN_COOLDOWN) - (C.Now() - (hub.lastScan or 0))
+    if left > 0 and hub.lastScanBy then
+      return ("idle (shared cooldown: %s, %ds left)"):format(hub.lastScanBy, math.ceil(left))
+    end
+    return "idle"
+  end
+  local rows = state.total and (" %d/%d rows"):format(state.done, state.total) or ""
+  return ("%s%s (%ds)"):format(state.phase, rows, math.floor(C.Clock() - state.started))
 end
 
 local function validScan(state)
@@ -220,7 +235,9 @@ function NF.ProcessReplicate(state)
   if not state or not validScan(state) or state.phase == "processing" then return end
   local n = C.AHNumReplicate()
   if not positiveInteger(n) then cancelScan("returned no usable rows", true); return end
-  state.phase = "processing"
+  state.phase, state.done, state.total = "processing", 0, n
+  Core.Print(("full AH dump received (%d rows). Processing locally."):format(n))
+  local revision = state.revision
   local acc, i, accepted, now = {}, 0, 0, C.Now()
   local function finish()
     if not validScan(state) then return end
@@ -258,10 +275,11 @@ function NF.ProcessReplicate(state)
       end
       i = i + 1
     end
+    state.done = i
     if i < n then C_Timer.After(0, run) else finish() end
   end
   run = function()
-    if not validScan(state) then return end
+    if state.revision ~= revision or not validScan(state) then return end
     if not Core.SafeCall("scan", step) and scanState == state then cancelScan("failed", true) end
   end
   run()
@@ -503,7 +521,14 @@ for _, ev in ipairs({ "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_HOUSE_BROWSE_RESULT
 
 local function OnReplicateUpdate()
   if not sameHouse() then return end
-  local state = beginScan("waiting for rows")
+  -- Duplicate notifications must not restart the delay or extend the timeout.
+  local state = scanState
+  if state and state.phase == "waiting for rows" then return end
+  -- A replacement during processing can have the same row count. Discard
+  -- the old accumulator and keep the original deadline across replacements.
+  if state then state.revision = (state.revision or 0) + 1 end
+  state = state or beginScan("waiting for rows")
+  state.phase, state.total = "waiting for rows", nil
   C_Timer.After(2, function()
     if validScan(state) and not Core.SafeCall("scan start", NF.ProcessReplicate, state) and scanState == state then
       cancelScan("failed to start", true)
@@ -640,16 +665,28 @@ SlashCmdList.KENNYNEUTRALFLIP = function(msg)
   elseif cmd == "scan" then
     if not ahOpen then Core.Print("open an auction house first.") return end
     if not activeHouse() then Core.Print("market not ready; wait for the deposit check or use /nflip here neutral|faction if unknown.") return end
-    if scanState then Core.Print("a full scan is already " .. scanState.phase .. ".") return end
+    if scanState then Core.Print("a full scan is already " .. scanSummary() .. ".") return end
     if C.InCombat() then Core.Print("not in combat.") return end
     local wait = SCAN_COOLDOWN - (C.Now() - (house.lastScan or 0))
     if wait > 0 then Core.Print(("full scan available in %d min. Your searches are still recorded."):format(math.ceil(wait / 60))) return end
     if not C.AHReady() then Core.Print("AH busy, try again shortly.") return end
-    local mine, by, left = ns.Hub.ClaimScan(ADDON)
+    local hub = ns.Hub
+    local previous, owner = hub.lastScan, hub.lastScanBy
+    local mine, by, left = hub.ClaimScan(ADDON)
     if not mine then Core.Print(("%s %s; %s %d min. %s"):format(L["a full scan was already started by"], by or "?", L["next one in"], math.ceil(left / 60), L["Its results are recorded here too."])) return end
-    beginScan("waiting for results")
+    local claim = hub.lastScan
+    local state = beginScan("waiting for results")
     local ok, requested = Core.SafeCall("replicate", C.AHReplicate)
-    if not ok or not requested then cancelScan("request failed", true); return end
+    if not ok or not requested then
+      -- Only undo our own synchronous failure. A timeout may have spent the server cooldown.
+      if scanState == state and state.phase == "waiting for results" then
+        if hub.lastScan == claim and hub.lastScanBy == ADDON then
+          hub.lastScan, hub.lastScanBy = previous, owner
+        end
+        cancelScan("request failed", true)
+      end
+      return
+    end
     Core.Print("full scan requested. Stay at the AH until it reports.")
   elseif cmd == "here" then
     local key = NF.LocationKey()
@@ -672,7 +709,7 @@ SlashCmdList.KENNYNEUTRALFLIP = function(msg)
     Core.Print("tooltip lines " .. (settings.tooltip and "on." or "off."))
   elseif cmd == "status" then
     Core.Print("market: " .. (ahOpen and NF.KindLabel(currentKind) or "closed") .. " (" .. classification .. "); recording " .. (activeHouse() and "enabled" or "paused") .. ".")
-    Core.Print("scan: " .. (scanState and scanState.phase or "idle") .. "; last result: " .. lastScanStatus .. ".")
+    Core.Print("scan: " .. scanSummary() .. "; last result: " .. lastScanStatus .. ".")
     if next(db.houses) == nil then Core.Print("no prices recorded yet. Search or /nflip scan at an auction house.") end
     for key, h in pairs(db.houses) do
       local n = 0
@@ -686,7 +723,7 @@ SlashCmdList.KENNYNEUTRALFLIP = function(msg)
     local lines = { "schema " .. tostring(db.schema), "kind " .. tostring(currentKind), "location " .. NF.LocationKey(),
       "classification " .. classification, "AH open " .. tostring(ahOpen),
       "recording " .. (activeHouse() and "enabled" or "paused"),
-      "scan " .. (scanState and scanState.phase or "idle"), "last scan result " .. lastScanStatus,
+      "scan " .. scanSummary(), "last scan result " .. lastScanStatus,
       "deposit rates: faction " .. tostring(db.rates.faction) .. ", neutral " .. tostring(db.rates.neutral) }
     for key, h in pairs(db.houses) do
       local n = 0

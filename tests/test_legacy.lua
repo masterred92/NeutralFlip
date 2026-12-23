@@ -73,4 +73,12 @@ local o = NF.Opportunities()[1]
 check(o and o.itemID == 785 and o.from == "Alliance" and o.to == "Neutral", "flip found from legacy data")
 check(o and o.deposit == nil and NF.FormatLine(1, o):find("deposit unknown", 1, true), "Era lists unknown deposit without inventing cash recovery")
 check(NF.ProbeDepositRate() == nil, "no deposit probe without C_AuctionHouse")
+-- An abandoned getAll must not promote the next ordinary page to a full scan.
+W.now, W.clock = W.now + 901, W.clock + 901
+SlashCmdList.KENNYNEUTRALFLIP("scan")
+check(#W.queries == 2, "second getAll started")
+W.fire("AUCTION_HOUSE_CLOSED")
+W.fire("AUCTION_HOUSE_SHOW"); W.runTimers()
+W.fire("AUCTION_ITEM_LIST_UPDATE"); W.runTimers()
+check(db.houses["TestRealm-Neutral"].lastScan == 0, "cancelled getAll cannot consume search page")
 W.done("NeutralFlip Era")

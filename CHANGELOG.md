@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+- Repeated auction house updates no longer restart the wait for a full scan. If the results change during processing, NeutralFlip discards the partial count and reads the new results.
+- If NeutralFlip fails to send a request, you can retry without an extra 15-minute addon cooldown. Requests already sent still respect the cooldown.
+- Chat confirms when the full auction list arrives. Use `/nflip status` or `/nflip report` to see rows processed, elapsed time and which addon holds the shared cooldown when idle.
+- Classic Era now clears cancelled full-scan requests so your next ordinary search stays a search.
+
 ## 0.4.4
 - Combat: `/nflip`, `/nflip report` and `/nflip way` wait until combat ends so the copyable window cannot steal movement keys. Auction reads still pause in combat. Login and `/reload` stay quiet after the one-line first-run guide.
 - Routes flag stale samples (either price older than 6 hours), thin samples (few units listed or unknown quantity at the lowest buy price) and thin markets. Those routes sort last. The tooltip recommends a buy only when the sample is high confidence.
