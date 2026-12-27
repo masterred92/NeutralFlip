@@ -5,6 +5,7 @@
 - If NeutralFlip fails to send a request, you can retry without an extra 15-minute addon cooldown. Requests already sent still respect the cooldown.
 - Chat confirms when the full auction list arrives. Use `/nflip status` or `/nflip report` to see rows processed, elapsed time and which addon holds the shared cooldown when idle.
 - Classic Era now clears cancelled full-scan requests so your next ordinary search stays a search.
+- Supports WoW: Forever 1.60.1 and 1.60.2.
 
 ## 0.4.4
 - Combat: `/nflip`, `/nflip report` and `/nflip way` wait until combat ends so the copyable window cannot steal movement keys. Auction reads still pause in combat. Login and `/reload` stay quiet after the one-line first-run guide.
